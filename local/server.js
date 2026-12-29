@@ -6,7 +6,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Lives in local/ so Vercel's zero-config Node server detection (index/app/server.js at the
+// project root or src/) does NOT pick it up as the entrypoint. On Vercel the site is served
+// as static files + the api/portraits.js function instead. This server is for local use and Render.
+const __dirname = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data', 'portraits');
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -116,10 +119,11 @@ const server = http.createServer((req, res) => {
     return serveFile(req, res, path.join(__dirname, 'admin.html'));
   }
 
-  // Static files
+  // Static files (never expose server code, saved portrait JSON or repo internals)
   const relPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const blocked = ['local', 'data', '.git', 'node_modules'].some((dir) => relPath === dir || relPath.startsWith(dir + '/'));
   const filePath = path.join(__dirname, relPath);
-  if (filePath.startsWith(__dirname) && fs.existsSync(filePath) && !fs.statSync(filePath).isDirectory()) {
+  if (!blocked && filePath.startsWith(__dirname) && fs.existsSync(filePath) && !fs.statSync(filePath).isDirectory()) {
     return serveFile(req, res, filePath);
   }
 

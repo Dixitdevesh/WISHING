@@ -48,7 +48,11 @@ Optional environment variables: `ADMIN_USER`, `ADMIN_PASS`.
 
 ## Alternative: Render
 
-`render.yaml` is a ready Blueprint for Render (free web service running `node server.js`). It works as-is, but on the free plan the instance sleeps after inactivity and its local disk is ephemeral — saved `data/portraits/*.json` links are lost on redeploy/restart unless you attach a paid persistent disk. For this project Vercel + Upstash is more reliable.
+`render.yaml` is a ready Blueprint for Render (free web service running `node local/server.js`). It works as-is, but on the free plan the instance sleeps after inactivity and its local disk is ephemeral — saved `data/portraits/*.json` links are lost on redeploy/restart unless you attach a paid persistent disk. For this project Vercel + Upstash is more reliable.
+
+## Why the local server lives in `local/`
+
+Vercel auto-detects a root-level `server.js` / `app.js` / `index.js` as a Node server entrypoint and runs the whole site as one function on a read-only filesystem. That makes `server.js` crash (`EROFS: read-only file system, mkdir '/var/task/data/portraits'`). Keeping the local/Render server in `local/` (and excluding it from Vercel via `.vercelignore`) lets Vercel serve the static site from the CDN and only run `api/portraits.js` as a serverless function.
 
 ## Notes
 
