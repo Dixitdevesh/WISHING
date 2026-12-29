@@ -10,8 +10,11 @@ const ADMIN_PASS = process.env.ADMIN_PASS || 'dixitdevesh';
 const TMP_DIR = '/tmp/typo_portraits';
 
 async function upstashCmd(args) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Support both env var naming schemes:
+  // - Upstash integration / manual setup: UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
+  // - Vercel Marketplace (KV-style) Upstash: KV_REST_API_URL + KV_REST_API_TOKEN
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) return null;
   const res = await fetch(url, {
     method: 'POST',

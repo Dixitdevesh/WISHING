@@ -37,9 +37,9 @@ npx vercel --prod
 Vercel's filesystem is ephemeral, so without a database saved `/<id>` links only live in `/tmp` and disappear after a cold start. To make them permanent:
 
 1. In the Vercel dashboard open your project → **Storage / Marketplace** → add **Upstash Redis** (free plan, no credit card).
-2. Connect it to the project. Vercel adds these environment variables automatically:
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
+2. Connect it to the project. Vercel adds the variables automatically. The function accepts either naming scheme:
+   - `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, or
+   - `KV_REST_API_URL` + `KV_REST_API_TOKEN` (Vercel Marketplace Upstash / KV-style integration)
 3. Redeploy (Deployments → ⋯ → Redeploy) so the function picks them up.
 
 `api/portraits.js` uses Upstash when those variables exist and falls back to `/tmp` otherwise.
