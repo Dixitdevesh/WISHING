@@ -5,7 +5,7 @@ An interactive, multilingual typographic portrait site with a left-to-right lang
 ## Run locally
 
 ```bash
-npm start
+npm run serve
 ```
 
 Open http://localhost:3000 — Admin Studio is at http://localhost:3000/admin.
@@ -53,6 +53,8 @@ Optional environment variables: `ADMIN_USER`, `ADMIN_PASS`.
 ## Why the local server lives in `local/`
 
 Vercel auto-detects a root-level `server.js` / `app.js` / `index.js` as a Node server entrypoint and runs the whole site as one function on a read-only filesystem. That makes `server.js` crash (`EROFS: read-only file system, mkdir '/var/task/data/portraits'`). Keeping the local/Render server in `local/` (and excluding it from Vercel via `.vercelignore`) lets Vercel serve the static site from the CDN and only run `api/portraits.js` as a serverless function.
+
+**If the Vercel project was first imported while `server.js` was at the root**, Vercel saved its Framework Preset as "Node.js" and will keep failing with "No entrypoint found" after the move. Fix it once in the dashboard: Project → Settings → Build and Deployment → Framework Preset → **Other** → Save, then Redeploy. (Alternatively, delete the project and re-import the repo.)
 
 ## Notes
 
