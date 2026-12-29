@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: typographic-portrait-2027
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    envVars:
+      - key: ADMIN_USER
+        value: dixitdevesh
+      - key: ADMIN_PASS
+        value: dixitdevesh

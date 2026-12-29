@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/([a-zA-Z0-9_-]{3,32})", "destination": "/index.html" }
+  ]
+}

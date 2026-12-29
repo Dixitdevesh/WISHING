@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Studio — Protected</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .login-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #161224 0%, #06060a 75%);
+      padding: 20px;
+    }
+    .login-gate.hidden { display: none; }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(18, 18, 28, 0.92);
+      border: 1px solid rgba(255, 210, 125, 0.3);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .login-card h2 {
+      font-size: 20px;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+    }
+    .login-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .login-err {
+      color: #ff6b81;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+    .share-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 210, 125, 0.08);
+      border: 1px solid rgba(255, 210, 125, 0.35);
+      display: none;
+    }
+    .share-box.visible { display: block; }
+    .share-url-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body class="admin-body">
+  <!-- Password Gate -->
+  <div class="login-gate" id="loginGate">
+    <form class="login-card" id="loginForm">
+      <h2>🔒 Admin Access</h2>
+      <p>Enter your admin credentials to manage portraits and generate unique links.</p>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" class="form-control" id="loginUser" autocomplete="username" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" class="form-control" id="loginPass" autocomplete="current-password" required />
+      </div>
+      <div class="login-err" id="loginErr"></div>
+      <button type="submit" class="btn-glass btn-primary" style="width:100%; justify-content:center; padding:11px;">
+        Unlock Admin Studio
+      </button>
+    </form>
+  </div>
+
+  <div class="admin-shell" id="adminShell" style="display:none;">
+    <header class="admin-header">
+      <div class="admin-title">
+        <h1>⚙️ Admin Studio</h1>
+        <p>Upload a photo, customize words &amp; photo blend, and generate a unique shareable <code>/id</code> link.</p>
+      </div>
+      <div class="hud-actions">
+        <button class="btn-glass" id="btnReset">↺ Reset</button>
+        <button class="btn-glass" id="btnExportJson">⬇ Export JSON</button>
+        <label class="btn-glass" style="cursor:pointer;">
+          ⬆ Import JSON
+          <input type="file" id="importJsonInput" accept="application/json" hidden />
+        </label>
+        <button class="btn-glass btn-primary" id="btnSave">💾 Save &amp; Generate Unique Link</button>
+        <button class="btn-glass" id="btnLogout">🚪 Logout</button>
+      </div>
+    </header>
+
+    <div class="admin-grid">
+      <div class="admin-column">
+        <!-- 1. Portrait Image Card -->
+        <section class="card">
+          <h2>
+            <span>1. Portrait Photo &amp; Realism</span>
+            <button class="pill-btn" id="btnUseSample" style="font-size:11.5px; padding:5px 10px;">Use Default Photo</button>
+          </h2>
+          <div class="dropzone" id="dropzone">
+            <div style="font-size:28px;">🖼️</div>
+            <strong>Click or drag &amp; drop a photo here</strong>
+            <p>Supports JPG, PNG, WebP — saved with a unique share URL.</p>
+            <input type="file" id="photoInput" accept="image/*" hidden />
+          </div>
+
+          <div class="slider-row" style="margin-top:16px;">
+            <div class="form-group">
+              <label>Real Photo Blend <span id="valPhotoBlend">42%</span></label>
+              <input type="range" id="adjPhotoBlend" min="0" max="75" value="42" />
+            </div>
+            <div class="form-group">
+              <label>Word Size <span id="valFontSize">6.5px</span></label>
+              <input type="range" id="engFontSize" min="5.5" max="11" step="0.5" value="6.5" />
+            </div>
+            <div class="form-group">
+              <label>Brightness <span id="valBrightness">105%</span></label>
+              <input type="range" id="adjBrightness" min="60" max="170" value="105" />
+            </div>
+            <div class="form-group">
+              <label>Contrast <span id="valContrast">118%</span></label>
+              <input type="range" id="adjContrast" min="70" max="200" value="118" />
+            </div>
+            <div class="form-group">
+              <label>Saturation <span id="valSaturation">112%</span></label>
+              <input type="range" id="adjSaturation" min="0" max="200" value="112" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Text & Theme Presets -->
+        <section class="card">
+          <h2>2. Text &amp; Language Presets</h2>
+          <div class="preset-pills" id="presetPills">
+            <button class="pill-btn" data-preset="new_year">Happy New Year ✨</button>
+            <button class="pill-btn" data-preset="love">I Love You ♥</button>
+            <button class="pill-btn" data-preset="birthday">Happy Birthday 🎂</button>
+          </div>
+
+          <div class="form-group">
+            <label class="toggle-item" style="margin-bottom:10px;">
+              <span>Use a single custom phrase everywhere</span>
+              <input type="checkbox" id="useSinglePhrase" />
+            </label>
+            <input type="text" class="form-control" id="customSinglePhrase" placeholder="e.g. Happy New Year 2027" />
+          </div>
+
+          <div class="form-group">
+            <label>Multilingual Phrase List (format: <code>LANGUAGE | Phrase</code>, one per line)</label>
+            <textarea class="form-control" id="phrasesEditor" rows="6"></textarea>
+          </div>
+        </section>
+
+        <!-- 3. Captions & HUD -->
+        <section class="card">
+          <h2>3. Poetic Captions &amp; HUD</h2>
+          <div class="form-group">
+            <label>Top-Left HUD Title</label>
+            <input type="text" class="form-control" id="hudTitleInput" placeholder="NEW YEAR 2027 ✨" />
+          </div>
+          <div class="form-group">
+            <label>Rotating Poetic Captions (one per line)</label>
+            <textarea class="form-control" id="captionsEditor" rows="3"></textarea>
+          </div>
+        </section>
+
+        <!-- 4. Advanced Visual & Interactive Engine -->
+        <section class="card">
+          <h2>4. Interactive Engine &amp; Effects</h2>
+          <div class="slider-row">
+            <div class="form-group">
+              <label>Color Palette</label>
+              <select class="form-control" id="engColorMode">
+                <option value="original">Original Photo Colors</option>
+                <option value="gold">Golden New Year</option>
+                <option value="rose">Romantic Rose</option>
+                <option value="aurora">Northern Aurora</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Spotlight Radius <span id="valSpotlight">110px</span></label>
+              <input type="range" id="engSpotlight" min="50" max="220" step="10" value="110" />
+            </div>
+            <div class="form-group">
+              <label>Default Start Mode</label>
+              <select class="form-control" id="engStartMode">
+                <option value="gather">Gather Animation (Intro)</option>
+                <option value="portrait">Instant Portrait</option>
+                <option value="fireworks">New Year Fireworks</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-grid" style="margin-top:8px;">
+            <label class="toggle-item">
+              <span>🎆 Fireworks on Click</span>
+              <input type="checkbox" id="engFireworks" checked />
+            </label>
+            <label class="toggle-item">
+              <span>✨ Floating Bokeh Orbs</span>
+              <input type="checkbox" id="engBokeh" checked />
+            </label>
+            <label class="toggle-item">
+              <span>💬 Language Tooltip</span>
+              <input type="checkbox" id="engTooltip" checked />
+            </label>
+          </div>
+        </section>
+
+        <!-- 5. Soundtrack -->
+        <section class="card">
+          <h2>5. Beat-Reactive Soundtrack</h2>
+          <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
+            Default: <code>new_year_2027.mp3</code>. Upload a custom MP3 (&lt;3MB) or reset to default.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <label class="btn-glass" style="cursor:pointer;">
+              🎵 Upload Custom Audio
+              <input type="file" id="audioInput" accept="audio/*" hidden />
+            </label>
+            <button class="pill-btn" id="btnResetAudio">↺ Use Built-in 2027 Song</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Live Preview Column -->
+      <div class="admin-column">
+        <section class="card preview-card">
+          <h2>
+            <span>Live Portrait Preview</span>
+            <span style="font-size:12px; color:var(--text-muted); font-weight:400;">Updates automatically</span>
+          </h2>
+          <div class="preview-frame">
+            <canvas id="previewCanvas"></canvas>
+          </div>
+
+          <!-- Unique Generated Link Box -->
+          <div class="share-box" id="shareBox">
+            <div style="font-size:13px; font-weight:600; color:var(--accent-gold);">✅ Unique Portrait Link Generated!</div>
+            <div class="share-url-row">
+              <input type="text" class="form-control" id="shareUrlInput" readonly />
+              <button class="btn-glass btn-primary" id="btnCopyUrl">Copy</button>
+              <a class="btn-glass" id="btnOpenUrl" href="/" target="_blank">Open ↗</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Saved!</div>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

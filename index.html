@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typographic Portrait — New Year 2027</title>
+  <link rel="modulepreload" href="./shared.js" />
+  <link rel="modulepreload" href="./mosaic-engine.js" />
+  <link rel="preload" as="image" href="./default_portrait.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Multilingual left-to-right preloader (visible before the portrait finishes loading) -->
+  <div id="preloader" class="preloader" role="dialog" aria-label="Loading typographic portrait" aria-modal="true">
+    <div class="preloader-aurora" aria-hidden="true"></div>
+    <div class="preloader-lanes" id="preloaderLanes" aria-hidden="true"></div>
+    <div class="preloader-veil" aria-hidden="true"></div>
+
+    <div class="preloader-hud" aria-hidden="true">
+      <div class="pl-file">
+        <span class="pl-rec"></span>
+        <div>
+          <strong id="plFile">NEW_YEAR_2027.py</strong>
+          <small id="plMeta">44 languages · ∞ repeat · English + हिंदी</small>
+        </div>
+      </div>
+      <div class="pl-state">
+        <span class="pl-live"><i></i><span id="plLive">gathering</span></span>
+        <small id="plZoom">zoom 0.0× · loading</small>
+      </div>
+    </div>
+
+    <div class="preloader-core" role="status" aria-live="polite">
+      <div class="pl-kicker" id="plKicker">44 LANGUAGES · ONE WISH</div>
+      <div class="pl-wordmark" id="plWordmark">NEW YEAR 2027</div>
+      <div class="pl-status" id="plStatus">Unrolling every language…</div>
+      <div class="pl-progress" id="plProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6">
+        <span id="plProgressBar"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Instant zero-dependency preloader boot: runs synchronously before first paint so the
+    // multilingual left-to-right stream is already in motion while modules load.
+    (() => {
+      const PRELOADER_MIN_MS = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 1500 : 2600;
+      const PRELOADER_FADE_MS = 850;
+      const STORAGE_KEY = 'typo_portrait_config_v1';
+
+      // Fallback phrases (New Year preset in 44 languages). Every language is laid into at
+      // least two lanes; English + Hindi are injected repeatedly into every single lane.
+      const FALLBACK_PHRASES = [
+        { lang: 'ENGLISH', text: 'Happy New Year' },
+        { lang: 'HINDI', text: 'नया साल मुबारक' },
+        { lang: 'SPANISH', text: 'Feliz Año Nuevo' },
+        { lang: 'FRENCH', text: 'Bonne Année' },
+        { lang: 'GERMAN', text: 'Frohes Neues Jahr' },
+        { lang: 'ITALIAN', text: 'Buon Anno' },
+        { lang: 'PORTUGUESE', text: 'Feliz Ano Novo' },
+        { lang: 'JAPANESE', text: 'あけましておめでとう' },
+        { lang: 'KOREAN', text: '새해 복 많이 받으세요' },
+        { lang: 'CHINESE', text: '新年快乐' },
+        { lang: 'ARABIC', text: 'سنة جديدة سعيدة' },
+        { lang: 'RUSSIAN', text: 'С Новым Годом' },
+        { lang: 'GUJARATI', text: 'નૂતન વર્ષાભિનંદન' },
+        { lang: 'TELUGU', text: 'నూతన సంవత్సర శుభాకాంక్షలు' },
+        { lang: 'TAMIL', text: 'புத்தாண்டு நல்வாழ்த்துக்கள்' },
+        { lang: 'BENGALI', text: 'শুভ নববর্ষ' },
+        { lang: 'MARATHI', text: 'नवीन वर्षाच्या शुभेच्छा' },
+        { lang: 'PUNJABI', text: 'ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ' },
+        { lang: 'URDU', text: 'نیا سال مبارک' },
+        { lang: 'TURKISH', text: 'Mutlu Yıllar' },
+        { lang: 'DUTCH', text: 'Gelukkig Nieuwjaar' },
+        { lang: 'GREEK', text: 'Καλή Χρονιά' },
+        { lang: 'POLISH', text: 'Szczęśliwego Nowego Roku' },
+        { lang: 'SWEDISH', text: 'Gott Nytt År' },
+        { lang: 'NORWEGIAN', text: 'Godt Nytt År' },
+        { lang: 'DANISH', text: 'Godt Nytår' },
+        { lang: 'FINNISH', text: 'Hyvää Uutta Vuotta' },
+        { lang: 'HEBREW', text: 'שנה טובה' },
+        { lang: 'THAI', text: 'สวัสดีปีใหม่' },
+        { lang: 'VIETNAMESE', text: 'Chúc Mừng Năm Mới' },
+        { lang: 'INDONESIAN', text: 'Selamat Tahun Baru' },
+        { lang: 'FILIPINO', text: 'Manigong Bagong Taon' },
+        { lang: 'SWAHILI', text: 'Heri ya Mwaka Mpya' },
+        { lang: 'PERSIAN', text: 'سال نو مبارک' },
+        { lang: 'UKRAINIAN', text: 'З Новим Роком' },
+        { lang: 'CZECH', text: 'Šťastný Nový Rok' },
+        { lang: 'ROMANIAN', text: 'La Mulți Ani' },
+        { lang: 'HUNGARIAN', text: 'Boldog Új Évet' },
+        { lang: 'IRISH', text: 'Athbhliain faoi Mhaise' },
+        { lang: 'ALBANIAN', text: 'Gëzuar Vitin e Ri' },
+        { lang: 'LATIN', text: 'Felix Annus Novus' },
+        { lang: 'MALAY', text: 'Selamat Tahun Baru' },
+        { lang: 'NEPALI', text: 'नयाँ वर्षको शुभकामना' },
+        { lang: 'SINHALA', text: 'සුභ අලුත් අවුරුද්දක්' }
+      ];
+
+      // 11 staggered typographic lanes. Sizes are viewport-height driven so the wall of
+      // languages fits both tall phones and wide desktops. Tone maps to colour in styles.css.
+      const LANES = [
+        { size: 'clamp(20px, min(6.0vh, 7.4vw), 62px)', weight: 800, tone: 'gold',  opacity: 0.92, speed: 170, phase: 0.24 },
+        { size: 'clamp(17px, min(3.6vh, 4.6vw), 38px)', weight: 500, tone: 'white', opacity: 0.42, speed: 100, phase: 0.58 },
+        { size: 'clamp(22px, min(7.2vh, 9.2vw), 74px)', weight: 800, tone: 'cream', opacity: 0.86, speed: 195, phase: 0.72 },
+        { size: 'clamp(16px, min(3.2vh, 4.2vw), 34px)', weight: 500, tone: 'white', opacity: 0.32, speed: 85,  phase: 0.40 },
+        { size: 'clamp(24px, min(8.2vh, 11vw), 84px)',  weight: 900, tone: 'rose',  opacity: 0.90, speed: 215, phase: 0.48 },
+        { size: 'clamp(17px, min(4.2vh, 5.4vw), 44px)', weight: 600, tone: 'gold',  opacity: 0.58, speed: 120, phase: 0.30 },
+        { size: 'clamp(21px, min(6.6vh, 8.8vw), 68px)', weight: 800, tone: 'cream', opacity: 0.82, speed: 160, phase: 0.64 },
+        { size: 'clamp(16px, min(3.5vh, 4.4vw), 36px)', weight: 500, tone: 'white', opacity: 0.36, speed: 90,  phase: 0.80 },
+        { size: 'clamp(18px, min(5.2vh, 6.8vw), 54px)', weight: 700, tone: 'rose',  opacity: 0.66, speed: 140, phase: 0.44 },
+        { size: 'clamp(15px, min(3.0vh, 4.0vw), 32px)', weight: 500, tone: 'white', opacity: 0.30, speed: 80,  phase: 0.54 },
+        { size: 'clamp(18px, min(4.8vh, 6.2vw), 50px)', weight: 700, tone: 'gold',  opacity: 0.62, speed: 150, phase: 0.68 }
+      ];
+
+      const el = document.getElementById('preloader');
+      if (!el) return;
+      const lanesEl = document.getElementById('preloaderLanes');
+      const fileEl = document.getElementById('plFile');
+      const metaEl = document.getElementById('plMeta');
+      const kickerEl = document.getElementById('plKicker');
+      const wordmarkEl = document.getElementById('plWordmark');
+      const statusEl = document.getElementById('plStatus');
+      const progressEl = document.getElementById('plProgress');
+      const progressBar = document.getElementById('plProgressBar');
+      const zoomEl = document.getElementById('plZoom');
+      const liveEl = document.getElementById('plLive');
+
+      const startedAt = performance.now();
+      let currentSignature = '';
+      let lastStats = null;
+      let finishPromise = null;
+      let pendingReveal = null;
+      let revealed = false;
+      let done = false;
+
+      function readBootstrapConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function normalizePhrases(cfg) {
+        let list = [];
+        if (cfg) {
+          if (cfg.useSinglePhraseOnly && String(cfg.customSinglePhrase || '').trim()) {
+            list = [{ lang: 'CUSTOM', text: String(cfg.customSinglePhrase).trim() }];
+          } else if (Array.isArray(cfg.phrases)) {
+            list = cfg.phrases
+              .map((p) => ({
+                lang: String(p && p.lang ? p.lang : 'CUSTOM').trim().toUpperCase() || 'CUSTOM',
+                text: String(p && p.text ? p.text : '').trim()
+              }))
+              .filter((p) => p.text);
+          }
+        }
+        if (!list.length) list = FALLBACK_PHRASES.map((p) => ({ ...p }));
+        const seen = new Set();
+        return list.filter((p) => {
+          const key = p.lang + '|' + p.text;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
+
+      function updateBrand(cfg, stats) {
+        const title = String((cfg && cfg.hudTitle) || 'NEW YEAR 2027').trim() || 'NEW YEAR 2027';
+        wordmarkEl.textContent = title;
+        const base = title
+          .replace(/\p{Extended_Pictographic}/gu, ' ')
+          .replace(/[^A-Za-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .toUpperCase() || 'PORTRAIT';
+        fileEl.textContent = base + '.py';
+        if (!stats) return;
+        const isMulti = stats.langCount > 1;
+        kickerEl.textContent = isMulti
+          ? stats.langCount + ' LANGUAGES · ONE WISH'
+          : 'ONE PHRASE · INFINITE REPEAT';
+        let detail;
+        if (stats.enCount && stats.hiCount) {
+          detail = '∞ repeat · EN ' + stats.enCount + '× · हिंदी ' + stats.hiCount + '×';
+        } else if (isMulti) {
+          detail = 'each looping ∞ · ' + stats.tokenCount + ' words in motion';
+        } else {
+          detail = stats.tokenCount + '× repeat';
+        }
+        metaEl.textContent = stats.langCount + ' ' + (isMulti ? 'languages' : 'language') + ' · ' + detail;
+      }
+
+      function buildLanes(phrases) {
+        const laneCount = LANES.length;
+        const en = phrases.find((p) => p.lang === 'ENGLISH') || null;
+        const hi = phrases.find((p) => p.lang === 'HINDI') || null;
+        const others = phrases.filter((p) => p !== en && p !== hi);
+        const sequences = [];
+
+        if (phrases.length <= 4 || (!en && !hi)) {
+          // Single custom phrase (or a very small list): every lane repeats the whole list.
+          for (let l = 0; l < laneCount; l++) {
+            const rotated = phrases.map((_, i) => phrases[(i + l) % phrases.length]);
+            const seq = [];
+            while (seq.length < 10) seq.push(...rotated);
+            sequences.push(seq.slice(0, 10));
+          }
+        } else {
+          // Deal every non-EN/HI phrase to a lane. Each lane's track sweeps left-to-right
+          // forever, so every language repeats endlessly; EN + HI are inserted 4-5× inside
+          // EVERY lane so they lead the rhythm of the whole wall. Keeping each lane to a
+          // compact 10-12 tokens also keeps the animated layers small, fast and GPU-friendly.
+          const buckets = Array.from({ length: laneCount }, () => []);
+          others.forEach((p, i) => buckets[i % laneCount].push(p));
+
+          for (let l = 0; l < laneCount; l++) {
+            const bucket = buckets[l].length ? buckets[l] : (others.length ? others : phrases);
+            const seq = [];
+            if (en) seq.push(en);
+            if (hi) seq.push(hi);
+            const start = (l * 3) % bucket.length;
+            for (let k = 0; k < bucket.length; k++) {
+              seq.push(bucket[(start + k) % bucket.length]);
+              if (k % 2 === 0 && en) seq.push(en);
+              else if (k % 2 === 1 && hi) seq.push(hi);
+            }
+            if (en) seq.push(en);
+            if (hi) seq.push(hi);
+            sequences.push(seq);
+          }
+        }
+
+        lanesEl.replaceChildren();
+        const allTokens = [];
+        const fragment = document.createDocumentFragment();
+
+        LANES.forEach((lane, li) => {
+          const laneEl = document.createElement('div');
+          laneEl.className = 'preloader-lane tone-' + lane.tone;
+          laneEl.style.setProperty('--pl-size', lane.size);
+          laneEl.style.setProperty('--pl-weight', String(lane.weight));
+          laneEl.style.setProperty('--pl-opacity', String(lane.opacity));
+
+          const track = document.createElement('div');
+          track.className = 'preloader-track';
+
+          sequences[li].forEach((p) => {
+            const token = document.createElement('span');
+            token.className = 'pl-token' + (p === en ? ' is-en' : p === hi ? ' is-hi' : '');
+            const text = document.createElement('bdi');
+            text.setAttribute('dir', 'auto');
+            text.textContent = p.text;
+            token.appendChild(text);
+            track.appendChild(token);
+            allTokens.push(p);
+          });
+
+          laneEl.appendChild(track);
+          fragment.appendChild(laneEl);
+        });
+        lanesEl.appendChild(fragment);
+
+        // Size each sweep to its measured content width so every lane keeps its own
+        // left-to-right cruising speed, and offset negative delays so all 11 lanes are
+        // already spread across the screen at the very first frame.
+        const viewportW = window.innerWidth || 1280;
+        const tracks = lanesEl.querySelectorAll('.preloader-track');
+        tracks.forEach((track, li) => {
+          const lane = LANES[li];
+          const width = track.getBoundingClientRect().width || (viewportW * 2.5);
+          const duration = Math.max(16, (width + viewportW) / lane.speed);
+          track.style.animationDuration = duration.toFixed(2) + 's';
+          track.style.animationDelay = '-' + (duration * lane.phase).toFixed(2) + 's';
+        });
+
+        const counts = new Map();
+        allTokens.forEach((p) => counts.set(p.lang, (counts.get(p.lang) || 0) + 1));
+        lastStats = {
+          langCount: counts.size,
+          tokenCount: allTokens.length,
+          enCount: counts.get('ENGLISH') || 0,
+          hiCount: counts.get('HINDI') || 0
+        };
+        return lastStats;
+      }
+
+      function setConfig(cfg) {
+        if (done) return;
+        const phrases = normalizePhrases(cfg);
+        const signature = phrases.map((p) => p.lang + '\u0001' + p.text).join('\u0002');
+        let stats = lastStats;
+        if (signature !== currentSignature) {
+          currentSignature = signature;
+          stats = buildLanes(phrases);
+        }
+        updateBrand(cfg, stats);
+      }
+
+      function setProgress(fraction, label) {
+        if (done) return;
+        const f = Math.max(0, Math.min(1, Number(fraction) || 0));
+        progressBar.style.transform = 'scaleX(' + f.toFixed(3) + ')';
+        progressEl.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+        if (label) statusEl.textContent = label;
+        if (zoomEl) zoomEl.textContent = 'zoom ' + f.toFixed(1) + '× · loading';
+        if (f >= 1 && liveEl) liveEl.textContent = 'ready';
+      }
+
+      function fireReveal() {
+        if (revealed) return;
+        revealed = true;
+        if (typeof pendingReveal === 'function') {
+          try { pendingReveal(); } catch (err) { console.error(err); }
+        }
+      }
+
+      function finish(onReveal) {
+        if (typeof onReveal === 'function') {
+          if (revealed || done) {
+            try { onReveal(); } catch (err) { console.error(err); }
+          } else {
+            pendingReveal = onReveal;
+          }
+        }
+        if (finishPromise) return finishPromise;
+        finishPromise = new Promise((resolve) => {
+          const reveal = () => {
+            setProgress(1, 'Your portrait is ready');
+            setTimeout(() => {
+              fireReveal();
+              el.classList.add('is-leaving');
+              setTimeout(() => {
+                done = true;
+                el.remove();
+                document.dispatchEvent(new CustomEvent('preloader:done'));
+                resolve();
+              }, PRELOADER_FADE_MS + 60);
+            }, 340);
+          };
+          const wait = Math.max(0, PRELOADER_MIN_MS - (performance.now() - startedAt));
+          setTimeout(reveal, wait);
+        });
+        return finishPromise;
+      }
+
+      // Safety net: never let the preloader trap the page if a module fails to load.
+      setTimeout(() => {
+        if (!done) finish();
+      }, 11000);
+
+      // Initial paint content
+      const bootConfig = readBootstrapConfig();
+      setConfig(bootConfig);
+      setProgress(0.06, 'Unrolling every language…');
+
+      window.__preloader = { setConfig, setProgress, finish };
+    })();
+  </script>
+
+  <div class="stage-wrapper">
+    <canvas id="mosaicCanvas"></canvas>
+    <audio id="bgAudio" src="new_year_2027.mp3" loop preload="auto"></audio>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-badge">
+        <div class="title">
+          <span class="dot"></span>
+          <span id="hudTitle">NEW YEAR 2027 ✨</span>
+        </div>
+        <div id="hudStats">words: 6,400 · langs: 44 · zoom: 1.0x</div>
+      </div>
+
+      <div class="hud-caption" id="hudCaption">every word, a different language...</div>
+
+      <div class="hud-actions">
+        <button class="btn-glass" id="btnWishToggle" title="Send a glowing wish ripple">✨ Send Wish</button>
+        <button class="btn-glass" id="btnMusic" title="Play/Pause 2027 Soundtrack">🎵 Play Song</button>
+        <button class="btn-glass" id="btnExport" title="Download HD PNG">📸 Save PNG</button>
+      </div>
+    </header>
+
+    <!-- Floating Wish Input -->
+    <form class="wish-bar hidden" id="wishForm">
+      <input type="text" id="wishInput" placeholder="Type a wish & press Enter..." maxlength="48" />
+      <button type="submit" class="btn-glass btn-primary" style="padding: 7px 14px; border-radius: 999px;">Send ✨</button>
+    </form>
+
+    <!-- Bottom Mode & Zoom Dock -->
+    <nav class="hud-bottom" aria-label="Interactive Modes">
+      <button class="mode-tab active" data-mode="gather">GATHER</button>
+      <button class="mode-tab" data-mode="portrait">PORTRAIT</button>
+      <button class="mode-tab" data-mode="lens">LENS</button>
+      <button class="mode-tab" data-mode="bokeh">BOKEH</button>
+      <button class="mode-tab" data-mode="fireworks">FIREWORKS</button>
+      <div class="dock-divider"></div>
+      <button class="mode-tab" id="zoomOut" title="Zoom Out">−</button>
+      <button class="mode-tab" id="zoomReset" title="Reset Zoom">1.0x</button>
+      <button class="mode-tab" id="zoomIn" title="Zoom In">+</button>
+    </nav>
+
+    <!-- Hover Language & Phrase Pill -->
+    <div class="word-tooltip" id="wordTooltip">
+      <span class="lang-tag" id="ttLang">ENGLISH</span>
+      <span class="phrase-val" id="ttPhrase">Happy New Year</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import { loadConfig, CHANNEL_NAME } from './shared.js';
+    import { TypographicMosaicEngine } from './mosaic-engine.js';
+
+    const canvas = document.getElementById('mosaicCanvas');
+    const bgAudio = document.getElementById('bgAudio');
+    const hudTitle = document.getElementById('hudTitle');
+    const hudStats = document.getElementById('hudStats');
+    const hudCaption = document.getElementById('hudCaption');
+    const tooltip = document.getElementById('wordTooltip');
+    const ttLang = document.getElementById('ttLang');
+    const ttPhrase = document.getElementById('ttPhrase');
+    const zoomResetBtn = document.getElementById('zoomReset');
+    const btnMusic = document.getElementById('btnMusic');
+
+    let currentConfig = loadConfig();
+    let captionIdx = 0;
+    let captionTimer = null;
+    let currentZoom = 1;
+    let audioCtx = null;
+    let audioConnected = false;
+
+    const engine = new TypographicMosaicEngine(canvas, {
+      onHoverWord: (word, sx, sy) => {
+        if (!word) {
+          tooltip.classList.remove('visible');
+          return;
+        }
+        ttLang.textContent = word.lang;
+        ttPhrase.textContent = word.phrase;
+        tooltip.style.left = `${sx}px`;
+        tooltip.style.top = `${sy}px`;
+        tooltip.classList.add('visible');
+      },
+      onZoomChange: (z) => {
+        currentZoom = z;
+        zoomResetBtn.textContent = `${z.toFixed(1)}x`;
+        updateStats();
+      },
+      onModeChange: (m) => {
+        document.querySelectorAll('.mode-tab[data-mode]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.mode === m);
+        });
+      }
+    });
+
+    function setupBeatAnalyser() {
+      if (audioConnected) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const src = audioCtx.createMediaElementSource(bgAudio);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        src.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        engine.attachAudioAnalyser(analyser);
+        audioConnected = true;
+      } catch {
+        // Fallback: audio still plays cleanly even if WebAudio analyser is restricted
+      }
+    }
+
+    async function toggleMusic(forcePlay = false) {
+      setupBeatAnalyser();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      if (bgAudio.paused || forcePlay) {
+        try {
+          await bgAudio.play();
+          btnMusic.textContent = '⏸ Pause Song';
+          btnMusic.classList.add('active');
+        } catch {
+          // Autoplay blocked until user clicks
+        }
+      } else {
+        bgAudio.pause();
+        btnMusic.textContent = '🎵 Play Song';
+        btnMusic.classList.remove('active');
+      }
+    }
+
+    btnMusic.addEventListener('click', () => toggleMusic());
+
+    // Start music on first canvas click if not already playing
+    let firstInteraction = true;
+    canvas.addEventListener('pointerdown', () => {
+      if (firstInteraction && bgAudio.paused) {
+        firstInteraction = false;
+        toggleMusic(true);
+      }
+    }, { once: true });
+
+    function updateStats() {
+      const langCount = currentConfig.useSinglePhraseOnly
+        ? 1
+        : new Set((currentConfig.phrases || []).map((p) => p.lang)).size;
+      const wordCount = (currentConfig.engine?.wordCount || 6400).toLocaleString();
+      hudStats.textContent = `words: ${wordCount} · langs: ${langCount} · zoom: ${currentZoom.toFixed(1)}x`;
+    }
+
+    function startCaptionLoop() {
+      if (captionTimer) clearInterval(captionTimer);
+      const lines = (currentConfig.captions || []).filter(Boolean);
+      if (!lines.length) {
+        hudCaption.textContent = '';
+        return;
+      }
+      captionIdx = 0;
+      hudCaption.textContent = lines[0];
+      captionTimer = setInterval(() => {
+        captionIdx = (captionIdx + 1) % lines.length;
+        hudCaption.style.opacity = '0';
+        setTimeout(() => {
+          hudCaption.textContent = lines[captionIdx];
+          hudCaption.style.opacity = '1';
+        }, 350);
+      }, 4200);
+    }
+
+    const preloader = window.__preloader || null;
+
+    async function applyConfig(cfg) {
+      currentConfig = cfg;
+      hudTitle.textContent = cfg.hudTitle || 'NEW YEAR 2027 ✨';
+      if (cfg.audioSrc && bgAudio.getAttribute('src') !== cfg.audioSrc) {
+        const wasPlaying = !bgAudio.paused;
+        bgAudio.src = cfg.audioSrc;
+        if (wasPlaying) bgAudio.play().catch(() => {});
+      }
+      updateStats();
+      startCaptionLoop();
+      await engine.loadConfig(cfg);
+    }
+
+    async function fetchPortraitConfig(id) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6500);
+      try {
+        const res = await fetch(`/api/portraits?id=${encodeURIComponent(id)}`, { signal: controller.signal });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && !data.error ? data : null;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    async function loadInitialConfig() {
+      preloader?.setProgress(0.14, 'Unrolling every language…');
+      const pathSeg = window.location.pathname.replace(/^\/+|\/+$/g, '');
+      const queryId = new URLSearchParams(window.location.search).get('id');
+      const portraitId = queryId || (pathSeg && pathSeg !== 'index.html' ? pathSeg : null);
+
+      if (portraitId) {
+        preloader?.setProgress(0.22, 'Fetching your saved portrait…');
+        const remoteCfg = await fetchPortraitConfig(portraitId);
+        if (remoteCfg) {
+          const merged = { ...loadConfig(), ...remoteCfg };
+          preloader?.setConfig(merged);
+          preloader?.setProgress(0.48, 'Setting every word in place…');
+          await applyConfig(merged);
+          return;
+        }
+      }
+
+      preloader?.setConfig(currentConfig);
+      preloader?.setProgress(0.44, 'Setting every word in place…');
+      await applyConfig(currentConfig);
+    }
+
+    try {
+      await loadInitialConfig();
+    } catch (err) {
+      console.error('Portrait setup failed, falling back to defaults:', err);
+      try {
+        await applyConfig(loadConfig());
+      } catch (fallbackErr) {
+        console.error(fallbackErr);
+      }
+    }
+
+    preloader?.setProgress(0.93, 'Lighting the portrait…');
+
+    // Hold the multilingual intro until the portrait is truly ready, then fade straight
+    // into the Gather animation. The engine starts as the overlay begins fading out.
+    if (preloader) {
+      preloader.finish(() => engine.start());
+    } else {
+      engine.start();
+    }
+
+    window.addEventListener('resize', () => engine.handleResize());
+
+    document.querySelectorAll('.mode-tab[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        if (mode === 'gather') engine.replayGather();
+        else engine.setMode(mode);
+      });
+    });
+
+    document.getElementById('zoomIn').addEventListener('click', () => engine.setZoom(currentZoom * 1.4));
+    document.getElementById('zoomOut').addEventListener('click', () => engine.setZoom(currentZoom / 1.4));
+    zoomResetBtn.addEventListener('click', () => engine.resetCamera());
+
+    const wishForm = document.getElementById('wishForm');
+    const wishInput = document.getElementById('wishInput');
+    document.getElementById('btnWishToggle').addEventListener('click', () => {
+      wishForm.classList.toggle('hidden');
+      if (!wishForm.classList.contains('hidden')) wishInput.focus();
+    });
+    wishForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = wishInput.value.trim();
+      if (!val) return;
+      engine.triggerWishRipple(val);
+      wishInput.value = '';
+      wishForm.classList.add('hidden');
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      engine.exportPNG(`${(currentConfig.hudTitle || 'portrait').replace(/\W+/g, '_')}.png`);
+    });
+
+    try {
+      const bc = new BroadcastChannel(CHANNEL_NAME);
+      bc.onmessage = (ev) => {
+        if (ev.data?.type === 'CONFIG_UPDATED' && ev.data.config) {
+          applyConfig(ev.data.config);
+        }
+      };
+    } catch {}
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'typo_portrait_config_v1') {
+        applyConfig(loadConfig());
+      }
+    });
+  </script>
+</body>
+</html>
